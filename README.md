@@ -40,7 +40,7 @@ Os scripts utilizam as seguintes bibliotecas Python:
 Você pode instalar as dependências com:
 
 ```bash
-pip install numpy matplotlib
+pip install -r requirements.txt
 ```
 
 ## Como Usar
