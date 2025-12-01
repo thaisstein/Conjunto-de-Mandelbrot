@@ -8,9 +8,9 @@ Este repositório contém scripts em Python para gerar e visualizar fractais dos
 
 Gera imagens do [**Conjunto de Mandelbrot**](https://pt.wikipedia.org/wiki/Conjunto_de_Mandelbrot), conjunto de números complexos `c` para os quais a sequência definida por:
 
-\[ z_{n+1} = z_n^2 + c \]
+\$z_{n+1} = z_n^2 + c$
 
-com \( z_0 = 0 \), permanece limitada. O script explora como diferentes valores iniciais de `z0` afetam a forma do fractal gerado.
+com \$z_0 = 0$, permanece limitada. O script explora como diferentes valores iniciais de `z0` afetam a forma do fractal gerado.
 
 -   **Funcionamento**: Itera sobre diferentes valores de `z0` e salva as imagens resultantes na pasta `mandelbrot_results`.
 
@@ -18,7 +18,7 @@ com \( z_0 = 0 \), permanece limitada. O script explora como diferentes valores 
 
 Gera imagens do [**Conjunto de Julia**](https://pt.wikipedia.org/wiki/Conjunto_de_Julia). Para um número complexo fixo `c`, o conjunto de Julia é o conjunto de todos os pontos `z0` no plano complexo para os quais a sequência:
 
-\[ z_{n+1} = z_n^2 + c \]
+\$z_{n+1} = z_n^2 + c$
 
 permanece limitada. O script gera fractais para diferentes valores de `c`.
 
