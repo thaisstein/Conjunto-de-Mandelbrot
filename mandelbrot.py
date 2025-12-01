@@ -1,48 +1,97 @@
 import numpy as np
 import matplotlib.pyplot as plt
 import os
+from typing import List, Tuple
 
-results_dir = "mandelbrot_results"
-if not os.path.exists(results_dir):
-    os.makedirs(results_dir)
+WIDTH, HEIGHT = 800, 800
+X_MIN, X_MAX = -2.5, 1.5
+Y_MIN, Y_MAX = -2, 2
+MAX_ITER = 100
+ESCAPE_RADIUS = 2.0
+Z0_VALUES: List[Tuple[float, float]] = [(0.5, 0.5), (0.75, 0.75)]
+OUTPUT_DIR = "mandelbrot_results"
 
-for re in [0.5, 0.75]:
-    for im in [0.5, 0.75]:
+def generate_mandelbrot_variant(
+    width: int,
+    height: int,
+    xmin: float,
+    xmax: float,
+    ymin: float,
+    ymax: float,
+    maxiter: int,
+    escape_radius: float,
+    z0: complex,
+) -> np.ndarray:
+    """
+    Gera a matriz de iterações para uma variante do conjunto de Mandelbrot,
+    iniciando a sequência com um 'z0' customizado.
 
+    Args:
+        width: Largura da imagem em pixels.
+        height: Altura da imagem em pixels.
+        xmin, xmax: Limites do eixo real.
+        ymin, ymax: Limites do eixo imaginário.
+        maxiter: Número máximo de iterações.
+        escape_radius: Raio que define a condição de divergência.
+        z0: O valor inicial complexo (z_inicial) para a sequência.
+
+    Returns:
+        Uma matriz 2D (np.ndarray) com o número de iterações para cada ponto.
+    """
+    real = np.linspace(xmin, xmax, width)
+    imag = np.linspace(ymin, ymax, height)
+    c = real[:, np.newaxis] + 1j * imag[np.newaxis, :]
+    z = np.full(c.shape, z0, dtype=np.complex128)
+    iterations = np.zeros(c.shape, dtype=int)
+    for i in range(maxiter):
+        not_escaped = np.abs(z) <= escape_radius
+        if not not_escaped.any():
+            break
+        z[not_escaped] = z[not_escaped] ** 2 + c[not_escaped]
+        iterations[not_escaped] += 1
+    return iterations
+
+
+def plot_and_save_fractal(
+    data: np.ndarray, title: str, extent: list[float], filepath: str
+) -> None:
+    """
+    Plota os dados do fractal e salva a imagem em um arquivo.
+
+    Args:
+        data: A matriz 2D de iterações.
+        title: O título do gráfico.
+        extent: Os limites [xmin, xmax, ymin, ymax] para os eixos.
+        filepath: O caminho completo do arquivo para salvar a imagem.
+    """
+    plt.figure(figsize=(10, 10))
+    plt.imshow(data.T, cmap="inferno", extent=extent, origin="lower")
+    plt.colorbar(label="Iterações")
+    plt.title(title, fontsize=16)
+    plt.xlabel("Re")
+    plt.ylabel("Im")
+    plt.savefig(filepath)
+    plt.close() 
+    print(f"Imagem salva em: {filepath}")
+
+
+def main() -> None:
+    """
+    Função principal que orquestra a geração e salvamento dos fractais.
+    """
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    for re, im in Z0_VALUES:
         z0 = complex(re, im)
-        
-        def mandelbrot(c, maxiter):
-            z = z0
-            n = 0
-            while abs(z) <= 2 and n < maxiter:
-                z = z**2 + c
-                n += 1
-            return n
-
-        # Parameters 
-        width, height = 800, 800
-        xmin, xmax = -2.5, 1.5
-        ymin, ymax = -2, 2
-        maxiter = 100
-
-        mandelbrot_set = np.zeros((width, height))
-
-        for x in range(width):
-            for y in range(height):
-                real = xmin + (x / width) * (xmax - xmin)
-                imag = ymin + (y / height) * (ymax - ymin)
-                c = complex(real, imag)
-
-                mandelbrot_set[x, y] = mandelbrot(c, maxiter)
-
-        plt.figure(figsize=(10, 10))
-        plt.imshow(
-            mandelbrot_set.T,
-            cmap="inferno",
-            extent=[xmin, xmax, ymin, ymax]
+        print(f"\nGerando fractal para z0 = {z0}...")
+        mandelbrot_data = generate_mandelbrot_variant(
+            WIDTH, HEIGHT, X_MIN, X_MAX, Y_MIN, Y_MAX, MAX_ITER, ESCAPE_RADIUS, z0
         )
-        plt.colorbar()
-        plt.title("Fractal do Conjunto de Mandelbrot")
-
-        plt.savefig(os.path.join(results_dir, f"mandelbrot_z0={re}_{im}.png"))
-        plt.close()
+        title = f"Variante de Mandelbrot para $z_0 = {re} + {im}i$"
+        filename = f"mandelbrot_z0={re}_{im}.png"
+        filepath = os.path.join(OUTPUT_DIR, filename)
+        plot_and_save_fractal(
+            mandelbrot_data, title, [X_MIN, X_MAX, Y_MIN, Y_MAX], filepath
+        )
+        
+if __name__ == "__main__":
+    main()
