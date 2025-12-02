@@ -1,14 +1,22 @@
 import numpy as np
 import matplotlib.pyplot as plt
 import os
+import time
 from typing import List, Tuple
 
 WIDTH, HEIGHT = 800, 800
-X_MIN, X_MAX = -2.5, 1.5
-Y_MIN, Y_MAX = -2, 2
+X_MIN, X_MAX = -2.0, 1.0
+Y_MIN, Y_MAX = -1.5, 1.5
 MAX_ITER = 100
 ESCAPE_RADIUS = 2.0
-Z0_VALUES: List[Tuple[float, float]] = [(0.5, 0.5), (0.75, 0.75)]
+
+Z0_VALUES: List[Tuple[float, float]] = [
+    (0.5, 0.5),
+    (0.5, 0.75),
+    (0.75, 0.5),
+    (0.75, 0.75)
+]
+
 OUTPUT_DIR = "mandelbrot_results"
 
 def generate_mandelbrot_variant(
@@ -23,75 +31,111 @@ def generate_mandelbrot_variant(
     z0: complex,
 ) -> np.ndarray:
     """
-    Gera a matriz de iterações para uma variante do conjunto de Mandelbrot,
-    iniciando a sequência com um 'z0' customizado.
+    Generates the iteration matrix for a Mandelbrot set variant,
+    starting the sequence with a custom 'z0'.
 
     Args:
-        width: Largura da imagem em pixels.
-        height: Altura da imagem em pixels.
-        xmin, xmax: Limites do eixo real.
-        ymin, ymax: Limites do eixo imaginário.
-        maxiter: Número máximo de iterações.
-        escape_radius: Raio que define a condição de divergência.
-        z0: O valor inicial complexo (z_inicial) para a sequência.
+        width: Image width in pixels.
+        height: Image height in pixels.
+        xmin, xmax: Limits of the real axis.
+        ymin, ymax: Limits of the imaginary axis.
+        maxiter: Maximum number of iterations.
+        escape_radius: Radius defining the divergence condition.
+        z0: The initial complex value (z_initial) for the sequence.
 
     Returns:
-        Uma matriz 2D (np.ndarray) com o número de iterações para cada ponto.
+        A 2D array (np.ndarray) with the number of iterations for each point.
     """
     real = np.linspace(xmin, xmax, width)
     imag = np.linspace(ymin, ymax, height)
     c = real[:, np.newaxis] + 1j * imag[np.newaxis, :]
     z = np.full(c.shape, z0, dtype=np.complex128)
     iterations = np.zeros(c.shape, dtype=int)
+
     for i in range(maxiter):
         not_escaped = np.abs(z) <= escape_radius
         if not not_escaped.any():
             break
         z[not_escaped] = z[not_escaped] ** 2 + c[not_escaped]
         iterations[not_escaped] += 1
+
     return iterations
 
 
-def plot_and_save_fractal(
+def plot_fractal_on_ax(ax, data: np.ndarray, title: str, extent: list[float]):
+    """
+    Plots the fractal data on a given Matplotlib Axes object.
+
+    Args:
+        ax: The Matplotlib Axes to plot on.
+        data: The 2D iteration matrix.
+        title: The title for the subplot.
+        extent: The [xmin, xmax, ymin, ymax] limits for the axes.
+    """
+    img = ax.imshow(data.T, cmap="inferno", extent=extent, origin="lower")
+    ax.set_title(title, fontsize=14)
+    ax.set_xlabel("Re(c)")
+    ax.set_ylabel("Im(c)")
+    return img
+
+
+def plot_and_save_single_fractal(
     data: np.ndarray, title: str, extent: list[float], filepath: str
 ) -> None:
     """
-    Plota os dados do fractal e salva a imagem em um arquivo.
+    Plots a single fractal image and saves it to a file.
 
     Args:
-        data: A matriz 2D de iterações.
-        title: O título do gráfico.
-        extent: Os limites [xmin, xmax, ymin, ymax] para os eixos.
-        filepath: O caminho completo do arquivo para salvar a imagem.
+        data: The 2D iteration matrix.
+        title: The title for the plot.
+        extent: The [xmin, xmax, ymin, ymax] limits for the axes.
+        filepath: The path to save the image file.
     """
-    plt.figure(figsize=(10, 10))
-    plt.imshow(data.T, cmap="inferno", extent=extent, origin="lower")
-    plt.colorbar(label="Iterações")
-    plt.title(title, fontsize=16)
-    plt.xlabel("Re")
-    plt.ylabel("Im")
+    plt.figure(figsize=(12, 10))
+    ax = plt.gca()
+    img = plot_fractal_on_ax(ax, data, title, extent)
+    plt.colorbar(img, ax=ax, label="Iterations")
+    plt.tight_layout()
     plt.savefig(filepath)
-    plt.close() 
-    print(f"Imagem salva em: {filepath}")
-
+    plt.close()
 
 def main() -> None:
     """
-    Função principal que orquestra a geração e salvamento dos fractais.
+    Main function that orchestrates the generation and plotting of the fractals.
     """
     os.makedirs(OUTPUT_DIR, exist_ok=True)
-    for re, im in Z0_VALUES:
+    fig, axs = plt.subplots(2, 2, figsize=(16, 16))
+    fig.suptitle("Mandelbrot Set Variants for Different $z_0$ Values", fontsize=20)
+    axs = axs.flatten()
+    for i, (re, im) in enumerate(Z0_VALUES):
+        if i >= len(axs):
+            break
         z0 = complex(re, im)
-        print(f"\nGerando fractal para z0 = {z0}...")
+        start_time = time.time()
+
         mandelbrot_data = generate_mandelbrot_variant(
             WIDTH, HEIGHT, X_MIN, X_MAX, Y_MIN, Y_MAX, MAX_ITER, ESCAPE_RADIUS, z0
         )
-        title = f"Variante de Mandelbrot para $z_0 = {re} + {im}i$"
-        filename = f"mandelbrot_z0={re}_{im}.png"
-        filepath = os.path.join(OUTPUT_DIR, filename)
-        plot_and_save_fractal(
-            mandelbrot_data, title, [X_MIN, X_MAX, Y_MIN, Y_MAX], filepath
+
+        end_time = time.time()
+        duration = end_time - start_time
+        individual_title = f"Mandelbrot Variant for $z_0 = {re} + {im}i$\n(Processing time: {duration:.2f}s)"
+        individual_filename = f"mandelbrot_z0={re}_{im}i.png"
+        individual_filepath = os.path.join(OUTPUT_DIR, individual_filename)
+        plot_and_save_single_fractal(
+            mandelbrot_data, individual_title, [X_MIN, X_MAX, Y_MIN, Y_MAX], individual_filepath
         )
-        
+        comparison_title = f"$z_0 = {re} + {im}i$\n({duration:.2f}s)"
+        ax = axs[i]
+        img = plot_fractal_on_ax(
+            ax, mandelbrot_data, comparison_title, [X_MIN, X_MAX, Y_MIN, Y_MAX]
+        )
+        fig.colorbar(img, ax=ax, label="Iterations")
+
+    plt.tight_layout(rect=[0, 0, 1, 0.96])
+    output_path = os.path.join(OUTPUT_DIR, "mandelbrot_z0_comparison.png")
+    plt.savefig(output_path)
+    plt.close(fig)
+
 if __name__ == "__main__":
     main()
